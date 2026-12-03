@@ -8,7 +8,7 @@ import * as legacy from '../../../lib/models/event'
 import { MageEventDocument, MageEventModelInstance } from '../../../lib/models/event'
 import TeamModelModule = require('../../../lib/models/team')
 import { Team } from '../../../lib/entities/teams/entities.teams'
-import { copyMageEventAttrs, MageEvent, MageEventAttrs, MageEventCreateAttrs } from '../../../lib/entities/events/entities.events'
+import { copyMageEventAttrs, EventAccessType, EventRole, MageEvent, MageEventAttrs, MageEventCreateAttrs } from '../../../lib/entities/events/entities.events'
 
 const TeamModel = TeamModelModule.Model
 
@@ -473,6 +473,58 @@ describe('event mongoose repository', function () {
     it('updates observationSearchStatus', async function () {
       const updated = await repo.update({ id: eventDoc._id, observationSearchStatus: 'indexed' })
       expect(updated?.observationSearchStatus).to.equal('indexed')
+    })
+  })
+
+  describe('updating the acl', function () {
+
+    const storedAcl = async (): Promise<Record<string, string>> => {
+      const event = await model.findById(eventDoc._id)
+      return (event as any)?.acl || {}
+    }
+
+    it('adds a user to the event acl', async function () {
+      const userId = new mongoose.Types.ObjectId().toHexString()
+
+      const updated = await repo.setAclRole(eventDoc._id, userId, EventRole.MANAGER)
+
+      expect(updated).to.be.instanceOf(MageEvent)
+      expect(updated?.id).to.equal(eventDoc._id)
+      expect(updated?.acl[userId]).to.deep.equal({
+        role: EventRole.MANAGER,
+        permissions: [ EventAccessType.Read, EventAccessType.Update ]
+      })
+      expect((await storedAcl())[userId]).to.equal(EventRole.MANAGER)
+    })
+
+    it('changes the role of a user already in the acl', async function () {
+      const userId = new mongoose.Types.ObjectId().toHexString()
+      await repo.setAclRole(eventDoc._id, userId, EventRole.GUEST)
+
+      const updated = await repo.setAclRole(eventDoc._id, userId, EventRole.OWNER)
+
+      expect(updated?.acl[userId].role).to.equal(EventRole.OWNER)
+      expect((await storedAcl())[userId]).to.equal(EventRole.OWNER)
+    })
+
+    it('removes a user from the event acl', async function () {
+      const keep = new mongoose.Types.ObjectId().toHexString()
+      const remove = new mongoose.Types.ObjectId().toHexString()
+      await repo.setAclRole(eventDoc._id, keep, EventRole.OWNER)
+      await repo.setAclRole(eventDoc._id, remove, EventRole.GUEST)
+
+      const updated = await repo.removeAclUser(eventDoc._id, remove)
+
+      expect(updated?.acl).to.have.property(keep)
+      expect(updated?.acl).not.to.have.property(remove)
+      expect(await storedAcl()).not.to.have.property(remove)
+    })
+
+    it('returns null if the event does not exist', async function () {
+      const userId = new mongoose.Types.ObjectId().toHexString()
+
+      expect(await repo.setAclRole(999999999, userId, EventRole.GUEST)).to.be.null
+      expect(await repo.removeAclUser(999999999, userId)).to.be.null
     })
   })
 

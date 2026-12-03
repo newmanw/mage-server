@@ -53,8 +53,6 @@ import {
 import { MageEventRepository } from './entities/events/entities.events';
 import { EventFeedsRoutes } from './adapters/events/adapters.events.controllers.web';
 import { EventAclRoutes } from './adapters/events/adapters.events.acl.controllers.web';
-import { MongooseEventAclRepository } from './adapters/events/adapters.events.acl.db.mongoose';
-import { EventAclRepository } from './entities/events/entities.events.acl';
 import {
   MongooseStaticIconRepository,
   StaticIconModel
@@ -621,7 +619,6 @@ type Repositories = {
   }
   events: {
     eventRepo: MageEventRepository
-    eventAclRepo: EventAclRepository
   }
   exports: {
     exportRepo: ExportsRepository
@@ -695,7 +692,6 @@ async function initRepositories(
     new SimpleIdFactory()
   );
   const eventRepo = new MongooseMageEventRepository(models.events.event);
-  const eventAclRepo = new MongooseEventAclRepository(models.events.event);
   const deviceRepo = new MongooseDeviceRepository(models.devices.device);
   const exportRepo = new MongooseExportsRepository(
     models.exports.export,
@@ -754,8 +750,7 @@ async function initRepositories(
       feedRepo
     },
     events: {
-      eventRepo,
-      eventAclRepo
+      eventRepo
     },
     exports: {
       exportRepo,
@@ -797,7 +792,7 @@ async function initRepositories(
 }
 
 async function initAppLayer(repos: Repositories, attachmentHooks: AttachmentHook[]): Promise<AppLayer> {
-  const events = await initEventsAppLayer(repos)
+  const events = await initEventsAppLayer(repos, log.child({ component: 'events' }))
   const exports = await initExportsAppLayer(repos, log.child({ component: 'export' }))
   const locations = await initLocationsAppLayer(repos)
   const roles = initRolesAppLayer(repos)
@@ -1016,7 +1011,8 @@ function initTeamsAppLayer(repos: Repositories, logger: Logger): AppLayer['teams
 }
 
 async function initEventsAppLayer(
-  repos: Repositories
+  repos: Repositories,
+  logger: Logger
 ): Promise<AppLayer['events']> {
   const eventPermissions = await import('./permissions/permissions.events.js')
   const eventFeedsPermissions = new eventPermissions.EventFeedsPermissionService(
@@ -1050,13 +1046,15 @@ async function initEventsAppLayer(
     ),
     setEventAclRole: eventAclImpl.SetEventAclRole(
       eventPermissions.defaultEventPermissionsService,
-      repos.events.eventAclRepo,
-      repos.users.userRepo
+      repos.events.eventRepo,
+      repos.users.userRepo,
+      logger
     ),
     removeEventAclUser: eventAclImpl.RemoveEventAclUser(
       eventPermissions.defaultEventPermissionsService,
-      repos.events.eventAclRepo,
-      repos.users.userRepo
+      repos.events.eventRepo,
+      repos.users.userRepo,
+      logger
     )
   };
 }

@@ -10,7 +10,7 @@ import { EventAccessType, EventRole, MageEvent } from '../../../lib/entities/eve
 import { EventAclEntry, RemoveEventAclUserRequest, SetEventAclRoleRequest } from '../../../lib/app.api/events/app.api.events.acl'
 import { EventRequest } from '../../../lib/app.api/events/app.api.events'
 import { EventAclApp, EventAclRoutes } from '../../../lib/adapters/events/adapters.events.acl.controllers.web'
-import { entityNotFound, invalidInput, permissionDenied } from '../../../lib/app.api/app.api.errors'
+import { entityNotFound, infrastructureError, invalidInput, permissionDenied } from '../../../lib/app.api/app.api.errors'
 
 const rootPath = '/test/events'
 const jsonMimeType = /^application\/json/
@@ -81,13 +81,22 @@ describe('event acl web controller', function () {
 
       expect(res.status).to.equal(403)
     })
+
+    it('returns 500 for an infrastructure error', async function () {
+
+      eventAclApp.listEventAcl(Arg.all()).resolves(AppResponse.error(infrastructureError('database unavailable')))
+
+      const res = await client.get(`${rootPath}/${event.id}/acl`)
+
+      expect(res.status).to.equal(500)
+    })
   })
 
   describe('PUT /events/{eventId}/acl/{userId}', function () {
 
     it('sets the user role and returns the acl entries', async function () {
 
-      const requestParams: Partial<SetEventAclRoleRequest> = { user: 'user1', role: EventRole.OWNER }
+      const requestParams: Partial<SetEventAclRoleRequest> = { aclUserId: 'user1', role: EventRole.OWNER }
       eventAclApp.setEventAclRole(Arg.is(x => forEvent(x) && _.isMatch(x, requestParams))).resolves(AppResponse.success(entries))
 
       const res = await client.put(`${rootPath}/${event.id}/acl/user1`).send({ role: EventRole.OWNER })
@@ -120,7 +129,7 @@ describe('event acl web controller', function () {
 
     it('removes the user and returns the acl entries', async function () {
 
-      const requestParams: Partial<RemoveEventAclUserRequest> = { user: 'user2' }
+      const requestParams: Partial<RemoveEventAclUserRequest> = { aclUserId: 'user2' }
       eventAclApp.removeEventAclUser(Arg.is(x => forEvent(x) && _.isMatch(x, requestParams))).resolves(AppResponse.success(entries))
 
       const res = await client.delete(`${rootPath}/${event.id}/acl/user2`)

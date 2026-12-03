@@ -27,7 +27,7 @@ export function EventAclRoutes(eventAcl: EventAclApp, createAppRequest: WebAppRe
   routes.route('/:userId')
     .put(async (req, res, next) => {
       const appReq: SetEventAclRoleRequest = createAppRequest(req, {
-        user: req.params.userId,
+        aclUserId: req.params.userId,
         role: req.body?.role
       })
       const appRes = await eventAcl.setEventAclRole(appReq)
@@ -38,7 +38,7 @@ export function EventAclRoutes(eventAcl: EventAclApp, createAppRequest: WebAppRe
     })
     .delete(async (req, res, next) => {
       const appReq: RemoveEventAclUserRequest = createAppRequest(req, {
-        user: req.params.userId
+        aclUserId: req.params.userId
       })
       const appRes = await eventAcl.removeEventAclUser(appReq)
       if (appRes.success) {

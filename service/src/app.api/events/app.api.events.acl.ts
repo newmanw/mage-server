@@ -1,5 +1,5 @@
 import { AppResponse } from '../app.api.global'
-import { EntityNotFoundError, InvalidInputError, PermissionDeniedError } from '../app.api.errors'
+import { EntityNotFoundError, InfrastructureError, InvalidInputError, PermissionDeniedError } from '../app.api.errors'
 import { EventAccessType, EventRole } from '../../entities/events/entities.events'
 import { User, UserId } from '../../entities/users/entities.users'
 import { EventRequest } from './app.api.events'
@@ -12,16 +12,16 @@ export interface EventAclEntry {
   permissions: EventAccessType[]
 }
 
-export type EventAclError = PermissionDeniedError | EntityNotFoundError | InvalidInputError
+export type EventAclError = PermissionDeniedError | EntityNotFoundError | InvalidInputError | InfrastructureError
 
 export interface ListEventAclRequest extends EventRequest {}
 
 export interface ListEventAcl {
-  (req: ListEventAclRequest): Promise<AppResponse<EventAclEntry[], PermissionDeniedError>>
+  (req: ListEventAclRequest): Promise<AppResponse<EventAclEntry[], PermissionDeniedError | InfrastructureError>>
 }
 
 export interface SetEventAclRoleRequest extends EventRequest {
-  user: UserId
+  aclUserId: UserId
   role: EventRole
 }
 
@@ -30,7 +30,7 @@ export interface SetEventAclRole {
 }
 
 export interface RemoveEventAclUserRequest extends EventRequest {
-  user: UserId
+  aclUserId: UserId
 }
 
 export interface RemoveEventAclUser {

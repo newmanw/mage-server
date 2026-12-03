@@ -1,7 +1,8 @@
 import { BaseMongooseRepository } from '../base/adapters.base.db.mongoose'
-import { MageEventRepository, MageEventAttrs, MageEventId, MageEvent, ObservationSearchStatus } from '../../entities/events/entities.events'
+import { MageEventRepository, MageEventAttrs, MageEventId, MageEvent, ObservationSearchStatus, EventRole } from '../../entities/events/entities.events'
 import mongoose from 'mongoose'
 import { FeedId } from '../../entities/feeds/entities.feeds'
+import { UserId } from '../../entities/users/entities.users'
 import * as legacy from '../../models/event'
 
 export const MageEventModelName = 'Event'
@@ -85,6 +86,16 @@ export class MongooseMageEventRepository extends BaseMongooseRepository<MageEven
   async removeFeedsFromEvents(...feeds: FeedId[]): Promise<number> {
     const updated = await this.model.updateMany({}, { $pull: { feedIds: { $in: feeds } } })
     return updated.modifiedCount
+  }
+
+  async setAclRole(id: MageEventId, user: UserId, role: EventRole): Promise<MageEvent | null> {
+    const updated = await this.model.findByIdAndUpdate(id, { $set: { [`acl.${user}`]: role } }, { new: true })
+    return updated ? new MageEvent(this.entityForDocument(updated)) : null
+  }
+
+  async removeAclUser(id: MageEventId, user: UserId): Promise<MageEvent | null> {
+    const updated = await this.model.findByIdAndUpdate(id, { $unset: { [`acl.${user}`]: true } }, { new: true })
+    return updated ? new MageEvent(this.entityForDocument(updated)) : null
   }
 
   /**

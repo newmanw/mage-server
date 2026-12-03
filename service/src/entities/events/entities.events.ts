@@ -1,6 +1,7 @@
 import { FeedId } from '../feeds/entities.feeds'
 import { copyFormAttrs, Form, FormField, FormId } from './entities.events.forms'
 import { Team, TeamId } from '../teams/entities.teams'
+import { UserId } from '../users/entities.users'
 import { copyLineStyleAttrs, LineStyle } from '../entities.global'
 
 export type MageEventId = number
@@ -177,6 +178,10 @@ export interface Acl {
   }
 }
 
+export function eventAclEntry(acl: Acl, userId: UserId): Acl[UserId] | undefined {
+  return Object.hasOwn(acl, userId) ? acl[userId] : undefined
+}
+
 export type MageEventCreateAttrs = Pick<MageEventAttrs, 'name' | 'description'>
 
 export interface MageEventRepository {
@@ -209,4 +214,15 @@ export interface MageEventRepository {
    * indexing operation), false if another operation is already running.
    */
   claimIndexing(id: MageEventId): Promise<boolean>
+  /**
+   * Add the given user to the event ACL with the given role, or change the
+   * user's role if the user is already in the ACL.  Return the updated event,
+   * or null if the event does not exist.
+   */
+  setAclRole(id: MageEventId, user: UserId, role: EventRole): Promise<MageEvent | null>
+  /**
+   * Remove the given user from the event ACL.  Return the updated event, or
+   * null if the event does not exist.
+   */
+  removeAclUser(id: MageEventId, user: UserId): Promise<MageEvent | null>
 }
