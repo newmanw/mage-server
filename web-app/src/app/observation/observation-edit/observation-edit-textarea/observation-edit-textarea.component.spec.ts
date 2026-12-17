@@ -65,7 +65,13 @@ describe('ObservationEditTextareaComponent', () => {
       fixture.detectChanges()
     }
     // the hint and error only render below the field when projected into the subscript slots
-    const hint = () => fixture.nativeElement.querySelector('.mat-mdc-form-field-subscript-wrapper mat-hint')
+    const blur = () => {
+      fixture.nativeElement.querySelector('textarea').dispatchEvent(new Event('blur'))
+      fixture.detectChanges()
+    }
+    const hint = () => fixture.nativeElement.querySelector('.mat-mdc-form-field-subscript-wrapper mat-hint.count')
+    const message = () => fixture.nativeElement.querySelector('.mat-mdc-form-field-subscript-wrapper mat-hint:not(.count)')
+    const formField = () => fixture.nativeElement.querySelector('mat-form-field')
 
     beforeEach(() => {
       fixture = TestBed.createComponent(TestHostComponent)
@@ -104,10 +110,30 @@ describe('ObservationEditTextareaComponent', () => {
       expect(hostComponent.formGroup.get('text').hasError('maxlength')).toBe(true)
     })
 
-    const blur = () => {
-      fixture.nativeElement.querySelector('textarea').dispatchEvent(new Event('blur'))
-      fixture.detectChanges()
-    }
+    it('should wait until the field is touched to show the over-limit message and error state', () => {
+      enter('abcdefg')
+
+      expect(message()).toBeNull()
+      expect(formField().classList).not.toContain('mat-form-field-invalid')
+
+      blur()
+
+      expect(message().innerText.trim()).toBe('Must be 5 characters or fewer')
+      expect(message().classList).toContain('over-limit')
+      expect(formField().classList).toContain('mat-form-field-invalid')
+    })
+
+    it('should clear the over-limit message and error state once back within the maximum length', () => {
+      enter('abcdefg')
+      blur()
+      enter('abcde')
+
+      expect(hint().innerText.trim()).toBe('5 / 5')
+      expect(hint().classList).not.toContain('over-limit')
+      expect(message()).toBeNull()
+      expect(formField().classList).not.toContain('mat-form-field-invalid')
+    })
+
     const error = () => fixture.nativeElement.querySelector('.mat-mdc-form-field-subscript-wrapper mat-error')
     const textPosition = (element: Element) => {
       const range = document.createRange()
@@ -125,6 +151,7 @@ describe('ObservationEditTextareaComponent', () => {
       expect(hint()).toBe(count)
       expect(count.innerText.trim()).toBe('7 / 5')
       expect(count.classList).toContain('over-limit')
+      expect(message().innerText.trim()).toBe('Must be 5 characters or fewer')
       expect(error()).toBeNull()
     })
 

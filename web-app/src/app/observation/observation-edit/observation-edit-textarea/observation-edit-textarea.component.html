@@ -12,6 +12,10 @@
         }
       </mat-error>
     }
+    <!-- one element per block: a block with more than one root node is not projected into the hint area -->
+    @if (max != null && control?.touched && control?.hasError('maxlength')) {
+      <mat-hint class="over-limit">Must be {{max}} character{{max !== 1 ? 's' : ''}} or fewer</mat-hint>
+    }
     @if (max != null) {
       <mat-hint align="end" class="count" [class.over-limit]="control?.hasError('maxlength')">{{textLength(control?.value)}} / {{max}}</mat-hint>
     }
