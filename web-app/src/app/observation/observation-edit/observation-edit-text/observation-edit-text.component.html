@@ -3,7 +3,8 @@
   @let max = definition().max;
   <mat-form-field appearance="fill">
     <mat-label>{{definition().title}}</mat-label>
-    <input matInput formControlName="{{definition().name}}" [required]="definition().required">
+    <input matInput formControlName="{{definition().name}}" [required]="definition().required"
+      [errorStateMatcher]="errorStateMatcher">
     @if (control?.hasError('required')) {
       <mat-error>
         <span>You must enter a value</span>
@@ -12,9 +13,11 @@
         }
       </mat-error>
     }
-    <!-- one element per block: a block with more than one root node is not projected into the hint area -->
-    @if (max != null && control?.touched && control?.hasError('maxlength')) {
-      <mat-hint class="over-limit">Must be {{max}} character{{max !== 1 ? 's' : ''}} or fewer</mat-hint>
+    @if (max != null && control?.hasError('maxlength')) {
+      <mat-error>
+        <span>Must be {{max}} character{{max !== 1 ? 's' : ''}} or fewer</span>
+        <span class="count over-limit">{{textLength(control?.value)}} / {{max}}</span>
+      </mat-error>
     }
     @if (max != null) {
       <mat-hint align="end" class="count" [class.over-limit]="control?.hasError('maxlength')">{{textLength(control?.value)}} / {{max}}</mat-hint>

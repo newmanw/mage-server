@@ -52,4 +52,53 @@ describe('ObservationEditNumberComponent', () => {
   })
 
   testRequiredFieldValidation(() => component, () => fixture, 'number')
+
+  describe('with a minimum and maximum', () => {
+    const enter = (value: string) => {
+      const element = fixture.nativeElement.querySelector('input')
+      element.value = value
+      element.dispatchEvent(new Event('input'))
+      fixture.detectChanges()
+    }
+    const error = () => fixture.nativeElement.querySelector('.mat-mdc-form-field-subscript-wrapper mat-error')
+    const formField = () => fixture.nativeElement.querySelector('mat-form-field')
+
+    beforeEach(() => {
+      fixture = TestBed.createComponent(TestHostComponent)
+      hostComponent = fixture.componentInstance
+      hostComponent.definition = { ...hostComponent.definition, required: true, min: 10, max: 20 }
+      fixture.detectChanges()
+    })
+
+    it('should show an entry over the maximum as an error before the field is touched', () => {
+      enter('25')
+
+      expect(error().innerText.trim()).toBe('Must be less than 20')
+      expect(formField().classList).toContain('mat-form-field-invalid')
+    })
+
+    it('should show an entry under the minimum as an error before the field is touched', () => {
+      enter('5')
+
+      expect(error().innerText.trim()).toBe('Must be greater than 10')
+      expect(formField().classList).toContain('mat-form-field-invalid')
+    })
+
+    it('should clear the error once back within the limits', () => {
+      enter('25')
+      enter('15')
+
+      expect(error()).toBeNull()
+      expect(formField().classList).not.toContain('mat-form-field-invalid')
+    })
+
+    it('should still wait until the field is touched to show the required error', () => {
+      enter('15')
+      enter('')
+
+      expect(hostComponent.formGroup.get('number').hasError('required')).toBe(true)
+      expect(error()).toBeNull()
+      expect(formField().classList).not.toContain('mat-form-field-invalid')
+    })
+  })
 });

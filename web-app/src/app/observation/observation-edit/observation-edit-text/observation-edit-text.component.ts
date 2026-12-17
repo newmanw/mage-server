@@ -2,6 +2,7 @@ import { Component, input, OnInit } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { limitErrorStateMatcher } from '../limit-error-state-matcher';
 import { maxTextLength, textLength } from '../text-length';
 
 interface TextField {
@@ -22,6 +23,7 @@ export class ObservationEditTextComponent implements OnInit {
   definition = input.required<TextField>()
 
   readonly textLength = textLength
+  readonly errorStateMatcher = limitErrorStateMatcher('maxlength')
 
   ngOnInit(): void {
     const { name, max } = this.definition()

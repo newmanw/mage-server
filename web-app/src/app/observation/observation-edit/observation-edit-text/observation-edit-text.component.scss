@@ -11,8 +11,8 @@ mat-error {
 .count {
   margin-inline-start: auto;
   color: var(--mat-sys-on-surface-variant);
-}
 
-.over-limit {
-  color: var(--mat-sys-error);
+  &.over-limit {
+    color: var(--mat-sys-error);
+  }
 }

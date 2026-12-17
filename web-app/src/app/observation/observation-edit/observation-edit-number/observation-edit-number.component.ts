@@ -2,6 +2,7 @@ import { Component, input, OnInit } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { limitErrorStateMatcher } from '../limit-error-state-matcher';
 
 interface NumberField {
   title: string,
@@ -20,6 +21,8 @@ interface NumberField {
 export class ObservationEditNumberComponent implements OnInit {
   formGroup = input.required<UntypedFormGroup>()
   definition = input.required<NumberField>()
+
+  readonly errorStateMatcher = limitErrorStateMatcher('min', 'max')
 
   ngOnInit(): void {
     const definition = this.definition()

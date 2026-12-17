@@ -68,8 +68,13 @@ describe('ObservationEditTextComponent', () => {
       fixture.detectChanges()
     }
     const hint = () => fixture.nativeElement.querySelector('.mat-mdc-form-field-subscript-wrapper mat-hint.count')
-    const message = () => fixture.nativeElement.querySelector('.mat-mdc-form-field-subscript-wrapper mat-hint:not(.count)')
     const formField = () => fixture.nativeElement.querySelector('mat-form-field')
+    const error = () => fixture.nativeElement.querySelector('.mat-mdc-form-field-subscript-wrapper mat-error')
+    const textPosition = (element: Element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return range.getBoundingClientRect()
+    }
 
     beforeEach(() => {
       fixture = TestBed.createComponent(TestHostComponent)
@@ -100,57 +105,44 @@ describe('ObservationEditTextComponent', () => {
       expect(hostComponent.formGroup.get('text').valid).toBe(true)
     })
 
-    it('should flag an entry over the maximum length before the field is touched', () => {
+    it('should show an entry over the maximum length as an error before the field is touched', () => {
       enter('abcdefg')
 
-      expect(hint().innerText.trim()).toBe('7 / 5')
-      expect(hint().classList).toContain('over-limit')
+      const count = error().querySelector('.count')
+      expect(error().innerText).toContain('Must be 5 characters or fewer')
+      expect(count.innerText.trim()).toBe('7 / 5')
+      expect(count.classList).toContain('over-limit')
+      expect(formField().classList).toContain('mat-form-field-invalid')
       expect(hostComponent.formGroup.get('text').hasError('maxlength')).toBe(true)
     })
 
-    it('should wait until the field is touched to show the over-limit message and error state', () => {
+    it('should clear the error once back within the maximum length', () => {
       enter('abcdefg')
-
-      expect(message()).toBeNull()
-      expect(formField().classList).not.toContain('mat-form-field-invalid')
-
-      blur()
-
-      expect(message().innerText.trim()).toBe('Must be 5 characters or fewer')
-      expect(message().classList).toContain('over-limit')
-      expect(formField().classList).toContain('mat-form-field-invalid')
-    })
-
-    it('should clear the over-limit message and error state once back within the maximum length', () => {
-      enter('abcdefg')
-      blur()
       enter('abcde')
 
+      expect(error()).toBeNull()
       expect(hint().innerText.trim()).toBe('5 / 5')
       expect(hint().classList).not.toContain('over-limit')
-      expect(message()).toBeNull()
       expect(formField().classList).not.toContain('mat-form-field-invalid')
     })
 
-    const error = () => fixture.nativeElement.querySelector('.mat-mdc-form-field-subscript-wrapper mat-error')
-    const textPosition = (element: Element) => {
-      const range = document.createRange()
-      range.selectNodeContents(element)
-      return range.getBoundingClientRect()
-    }
-
-    it('should keep the same count element when going over the maximum length in a touched field', () => {
+    it('should keep the count in place when going over the maximum length', () => {
       enter('abcde')
-      blur()
-      const count = hint()
+      const before = textPosition(hint())
 
       enter('abcdefg')
 
-      expect(hint()).toBe(count)
-      expect(count.innerText.trim()).toBe('7 / 5')
-      expect(count.classList).toContain('over-limit')
-      expect(message().innerText.trim()).toBe('Must be 5 characters or fewer')
+      const count = error().querySelector('.count')
+      expect(textPosition(count).right).toBeCloseTo(before.right, 0)
+      expect(textPosition(count).top).toBeCloseTo(before.top, 0)
+    })
+
+    it('should still wait until the field is touched to show the required error', () => {
+      enter('abc')
+      enter('')
+
       expect(error()).toBeNull()
+      expect(formField().classList).not.toContain('mat-form-field-invalid')
     })
 
     it('should keep the count in place beside the required message', () => {

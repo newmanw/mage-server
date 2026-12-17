@@ -22,7 +22,7 @@ Mage adheres to [Semantic Versioning](http://semver.org/).
 * The admin Authentication page has a Login Button section for editing an existing third-party authentication's button text, colors, and icon, with a preview that is the actual sign-in button
 * Button colors can be typed as hex as well as picked, and an uploaded button icon can be removed
 * Third-party (OAuth/SAML/OIDC) sign-in opens in a small window centered over Mage instead of a new browser tab, and clicking the button again re-focuses an open sign-in window
-* Text fields and text areas with a maximum length show a live character count (e.g. `40 / 100`); the count turns red as soon as an entry is over the limit, and the field shows an error once the user leaves it; admins can set the maximum length in the form editor
+* Text fields and text areas with a maximum length show a live character count (e.g. `40 / 100`); an entry over the limit shows an error right away, while the user is still typing; admins can set the maximum length in the form editor
 * Observation and location time filters default to All instead of Today
 * The map loads a lightweight view of observations and fetches the full observation when a marker is clicked, so the map no longer downloads every observation's form data and attachments
 #### Bug Fixes
@@ -32,6 +32,7 @@ Mage adheres to [Semantic Versioning](http://semver.org/).
 * Third-party sign-in no longer misses its result when another page or browser extension posts a message while the sign-in window is open
 * Third-party sign-in now completes when it finishes in another tab, such as from an email verification link, and a cancelled or failed sign-in shows an error instead of success
 * Reordering form fields in the admin form editor now persists the new order to other clients (observation view/edit, exports, mobile), which order fields by `id`; drag and drop again reassigns field ids in the new order
+* Number fields show an entry under their minimum or over their maximum as an error right away, while the user is still typing, instead of waiting until they leave the field
 
 ### Plugins
 #### Features
